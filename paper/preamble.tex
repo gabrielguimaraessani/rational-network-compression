@@ -1,0 +1,52 @@
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,graphicx,xcolor}
+\usepackage[left=28mm,right=28mm,top=27mm,bottom=28mm,headheight=15pt]{geometry}
+\usepackage{microtype,fancyhdr,caption,enumitem}
+\usepackage[hyphens]{url}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{102E45}
+\definecolor{sea}{HTML}{006C65}
+\definecolor{mist}{HTML}{617384}
+\hypersetup{colorlinks=true,linkcolor=sea,citecolor=sea,urlcolor=sea,
+  pdftitle={\PaperTitle},pdfauthor={Gabriel Magalhães Nunes Guimarães},
+  bookmarksnumbered=true,unicode=true}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{ink}\ShortTitle}
+\fancyhead[R]{\small\sffamily\color{sea}G.\ M.\ N.\ Guimarães}
+\fancyfoot[L]{\small\sffamily\color{mist}\PaperType\enspace/\enspace v1.0.0\enspace/\enspace 28 December 2026}
+\fancyfoot[R]{\small\sffamily\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\captionsetup{font=small,labelfont={bf,color=sea},labelsep=period}
+\setlist{leftmargin=1.6em,itemsep=2pt,topsep=5pt}
+\setlength{\parindent}{1.35em}
+\setlength{\parskip}{1.3pt}
+\setlength{\emergencystretch}{1.6em}
+\linespread{1.035}
+\raggedbottom
+\allowdisplaybreaks[2]
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\numberwithin{equation}{section}
+\newcommand{\paperheading}{%
+\thispagestyle{plain}
+\noindent{\sffamily\bfseries\small\color{sea}RESEARCH SERIES\enspace/\enspace\PaperNo\hfill\PaperType\enspace\textperiodcentered\enspace v1.0.0}\par
+\vspace{3pt}\hrule\vspace{16pt}
+{\noindent\raggedright\sffamily\bfseries\color{ink}\fontsize{21.6}{25.4}\selectfont\PrintedTitle\par}
+\vspace{6pt}
+{\noindent\sffamily\large\color{sea}\PaperSubtitle\par}
+\vspace{13pt}
+{\noindent\textbf{Gabriel Magalhães Nunes Guimarães}\hfill 28 December 2026\par}
+{\noindent\small\href{https://orcid.org/0000-0001-6289-2233}{ORCID 0000-0001-6289-2233}\quad\textcolor{mist}{Version 1.0.0}\par}\vspace{12pt}}
+\newenvironment{summary}{\noindent{\sffamily\bfseries\color{sea}Abstract}\enspace\small}{\par\vspace{7pt}}
+\newcommand{\keywords}[1]{\noindent{\small\textbf{Keywords.} #1\par}\vspace{8pt}\hrule\vspace{3pt}}

@@ -1,0 +1,32 @@
+{
+  "title": "Input Rank and Activation Degree in Rational Network Compression",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "creators": [
+    {
+      "name": "Guimarães, Gabriel Magalhães Nunes",
+      "orcid": "0000-0001-6289-2233"
+    }
+  ],
+  "description": "We separate the effect of reducing the input rank from the effect of simplifying rational activations in twenty related classifiers. A student with input rank 16 and third-power denominators stores 43.41% fewer scalar parameters than the dense reference. Its median paired speedup is 1.425x in a single-threaded CPU benchmark. The same-rank comparison attributes only a 0.66% median speed gain to lowering the denominator power from four to three. The student preserves all top classes on 7,200 model-image pairs, yet at least one logit differs from its reference by more than 0.10 on 7,090 pairs. We report teacher fidelity, storage and timing separately. The archive includes the split, frozen teachers, 120 fitted students, a C++ inference kernel and the individual trials. These data describe a small benchmark with repeated sources and images. The supplied binary32 arrays define the teachers; their original training histories and exposure to individual images are unavailable.",
+  "keywords": [
+    "model compression",
+    "rational activations",
+    "reduced-rank regression",
+    "CPU inference",
+    "logit approximation"
+  ],
+  "version": "1.0.0",
+  "publication_date": "2026-12-28",
+  "language": "eng",
+  "license": "cc-by-4.0",
+  "access_right": "open",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/gabrielguimaraessani/rational-network-compression/tree/v1.0.0",
+      "relation": "isSupplementedBy",
+      "scheme": "url"
+    }
+  ],
+  "notes": "Research series 15. Experimental report. English version. License CC-BY-4.0. ORCID 0000-0001-6289-2233."
+}

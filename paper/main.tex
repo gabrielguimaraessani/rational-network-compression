@@ -1,0 +1,33 @@
+\documentclass[11pt,a4paper]{article}
+\def\PaperTitle{Input Rank and Activation Degree in Rational Network Compression}
+\def\PrintedTitle{Input Rank and Activation Degree in Rational Network Compression}
+\def\PaperNo{15}
+\def\PaperType{Experimental report}
+\def\PaperSubtitle{Matched refits and single-thread CPU measurements on Digits}
+\def\ShortTitle{Input rank and activation degree}
+\input{preamble}
+\begin{document}
+\paperheading
+\begin{summary}
+We separate the effect of reducing the input rank from the effect of simplifying rational activations in twenty related classifiers. A student with input rank 16 and third-power denominators stores 43.41\% fewer scalar parameters than the dense reference. Its median paired speedup is $1.425\times$ in a single-threaded CPU benchmark. The same-rank comparison attributes only a 0.66\% median speed gain to lowering the denominator power from four to three. The student preserves all top classes on 7,200 model--image pairs, yet at least one logit differs from its reference by more than 0.10 on 7,090 pairs. We report teacher fidelity, storage and timing separately. The archive includes the split, frozen teachers, 120 fitted students, a C++ inference kernel and the individual trials. These data describe a small benchmark with repeated sources and images.
+\end{summary}
+\keywords{model compression, rational activations, reduced-rank regression, CPU inference, logit approximation}
+\input{body}
+\begin{thebibliography}{9}
+\bibitem{digits} E. Alpaydin and C. Kaynak.
+\emph{Optical Recognition of Handwritten Digits}. UCI Machine Learning Repository, 1998.
+\href{https://doi.org/10.24432/C50P49}{doi:10.24432/C50P49}.
+We use the \href{https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_digits.html}{scikit-learn Digits subset}.
+\bibitem{rrr} A. J. Izenman.
+Reduced-rank regression for the multivariate linear model.
+\emph{Journal of Multivariate Analysis} \textbf{5} (1975), 248--264.
+\href{https://www.sciencedirect.com/science/article/pii/0047259X75900421}{Publisher record}.
+\bibitem{svdllm} X. Wang, Y. Zheng, Z. Wan and M. Zhang.
+SVD-LLM: Truncation-aware singular value decomposition for large language model compression.
+\href{https://arxiv.org/abs/2403.07378}{arXiv:2403.07378}.
+\bibitem{yu} X. Yu, T. Serra, S. Ramalingam and S. Zhe.
+The Combinatorial Brain Surgeon: Pruning weights that cancel one another in neural networks.
+\emph{Proceedings of ICML}, PMLR \textbf{162} (2022), 25668--25683.
+\href{https://proceedings.mlr.press/v162/yu22f.html}{Proceedings record}.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "Please cite this software for the calculations and use CITATION.bib for the manuscript."
+type: software
+title: "Input Rank and Activation Degree in Rational Network Compression — reproducibility materials"
+version: "1.0.0"
+license: CC-BY-4.0
+repository-code: "https://github.com/gabrielguimaraessani/rational-network-compression"
+authors:
+  - family-names: "Guimarães"
+    given-names: "Gabriel Magalhães Nunes"
+    orcid: "https://orcid.org/0000-0001-6289-2233"
+abstract: "Matched rank and denominator-power comparisons for 20 frozen classifiers on Digits, with C++17 CPU replay."

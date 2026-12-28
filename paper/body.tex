@@ -1,0 +1,260 @@
+\section{Introduction}
+
+For a hidden layer with a rational activation at each unit, there are at least three ways to store fewer coefficients. The input matrix can be factored, the individual rational functions can have smaller numerators and denominators, and the output map can be restricted to a lower-dimensional space. Each intervention changes a different part of the computation. A faster model that combines all three gives little evidence about the value of any one of them.
+
+This report asks how much a reduction in rational degree buys once the linear maps have been fitted. The comparison holds the input rank fixed, evaluates both choices of degree against the same teacher and gives both an opportunity to adjust all numerator coefficients together. This last control matters. At input rank eight the lower-degree fit has smaller test error than a model retaining the original profiles in all twenty networks. When the original degree receives a comparable joint update, the lower-degree fit wins in seven.
+
+The design draws on three established ideas. Activation-dependent low-rank approximation can account for the input distribution, as illustrated at a different scale by SVD-LLM~\cite{svdllm}. Joint pruning can exploit cancellation between individual changes~\cite{yu}. Reduced-rank regression provides a natural reference for fitting the final linear map~\cite{rrr}. Here the quantities adjusted jointly are scalar response coefficients. A small model allows direct comparison of several fitting objectives and measurement of the resulting kernels on a single processor.
+
+The central example is an input map of rank sixteen. Lowering the denominator power from four to three increases the saving in stored coefficients from \(41.00\%\) to \(43.41\%\). The paired median speed ratio between these two implementations is \(1.0066\). The lower-power models match every observed top class, yet exceed a tolerance of \(0.10\) on some logit in \(7{,}090\) of \(7{,}200\) comparisons. The choice of fidelity criterion therefore affects the practical interpretation of the same compressed model.
+
+\section{Models and evaluation}
+
+\subsection{Frozen teachers and data split}
+
+The inputs are the \(1{,}797\) images in the scikit-learn Digits dataset~\cite{digits}. Each \(8\times8\) image is flattened into 64 entries and divided by 16. The archived split assigns \(1{,}077\) images to fitting, 360 to validation and 360 to testing. The same split is used throughout. The targets are logits produced by the teachers. Class labels play no role in the regression or reported fidelity metrics.
+
+The panel comprises four related sources, each represented at hidden widths \(n\in\{32,48,64,96,128\}\). For a matrix \(X\) of row inputs, the teacher computes
+\begin{equation}
+ T_0=(XW+\mathbf{1}b_0)/2,\qquad
+ H_{ij}=f_{j,4}((T_0)_{ij}),\qquad
+ Y=HV_0+\mathbf{1}d_0 ,
+ \label{eq:teacher}
+\end{equation}
+where \(W\) has size \(64\times n\), \(V_0\) has size \(n\times10\), and the biases are row vectors. For denominator power \(D\), the response family is
+\begin{equation}
+ f_{j,D}(t)=\frac{P_{j,D}(t)}{(1+t^2)^D},\qquad
+ P_{j,D}(t)=\sum_{\ell=0}^{2D-1} a_{j\ell}t^\ell .
+ \label{eq:profile}
+\end{equation}
+The panel thus contains \(1{,}472\) hidden responses. Power four allows eight free numerator coefficients per unit and power three allows six. The denominator has no learned coefficients. The real denominator is at least one.
+
+The supplied binary32 arrays define the teachers. The archive supports reproduction from those arrays onward. Their original training histories and exposure to individual images are unavailable. The test images are held out from the student fit and penalty selection. The teachers could have seen them, and the dataset has been used in related exploratory comparisons. These qualifications limit the scope of any generalization claim.
+
+\subsection{Three distinct meanings of fidelity}
+
+For a teacher logit row \(y\), let \(e=\widehat y-y\). Each setting generates \(M=20\cdot360=7{,}200\) test pairs. The two pooled errors are
+\begin{equation}
+ R=\left(\frac{\sum_i\|e_i\|_2^2}{10M}\right)^{1/2},\qquad
+ R_{\rm ctr}=\left(\frac{\sum_i\|e_i C\|_2^2}{10M}\right)^{1/2},
+ \qquad C=I_{10}-\frac{\mathbf1\mathbf1^\top}{10}.
+ \label{eq:metrics}
+\end{equation}
+Here \(R\) is the root mean squared error (RMSE) and \(R_{\rm ctr}\) measures error after removing the common shift of the ten logits on each input. This shift leaves pairwise differences and softmax probabilities unchanged. We separately record the largest observed \(\|e_i\|_\infty\) and the number of pairs for which it exceeds \(0.10\). The cutoff is a descriptive tolerance in the original logit units.
+
+A \emph{flip} is a disagreement between the two maximizing class indices. If the teacher has a unique winner with gap \(m\) over the runner-up, the sufficient condition
+\[
+ m>\max_k e_k-\min_k e_k
+\]
+preserves the winner, since no competitor can gain more than the right-hand side relative to it. The test is conservative. At rank sixteen with a joint power-three fit, the condition holds for \(7{,}197\) pairs in binary64. The other three also retain the same winner. Agreement measures imitation of the teacher and supplies no estimate of correctness against ground truth.
+
+\section{Fitting the compressed models}
+
+\subsection{Input rank}
+
+Write a bar for the mean over fitting rows and use a tilde for subtraction of that mean, also on validation and test rows. Let \(B\) have as its rows the leading \(r\) right singular vectors of the fitting part of \(\widetilde T_0\). The student input map is
+\begin{equation}
+ A=\tfrac12 WB^\top,\qquad b=\overline T_0-\overline XAB,\qquad
+ T=XAB+\mathbf1 b.
+ \label{eq:input}
+\end{equation}
+The centered fit preactivations satisfy \(\widetilde T=\widetilde T_0B^\top B\), a best rank-\(r\) reconstruction in Frobenius norm. This criterion weights the preactivations before their nonlinear transformations and readout. A small discarded singular value can still affect a logit through a large derivative or output weight. The experiment uses \(r=8,16,24\) and a fourth option retaining the dense map. The code labels the dense option by zero.
+
+\subsection{Representing the rational functions}
+
+The fitting basis uses the real and imaginary parts of
+\[
+ z(t)^k,\qquad z(t)=\frac{t-i}{t+i},\qquad 1\leq k\leq D .
+\]
+These bounded features on the real line span the response family in~\eqref{eq:profile} up to a constant. Indeed,
+\[
+ (1+t^2)^D\bigl(z(t)^k-1\bigr)
+ =(t-i)^{2k}(1+t^2)^{D-k}-(1+t^2)^D .
+\]
+The leading terms cancel. Real and imaginary parts give \(2D\) polynomials of degree below \(2D\). Linear independence follows by parameterizing the unit circle with \(z(t)\) and using independence of the nonconstant sine and cosine modes together with the constant. Subtracting each feature's limit at infinity therefore gives an exact change of basis. The readout bias absorbs the omitted constants. The deployed kernel evaluates ordinary real polynomials.
+
+For an initial power-three approximation, fit the six centered features of each unit separately to its centered power-four response at its \emph{current} input \(T_{ij}\). Minimize mean squared error plus \(10^{-9}\) times the squared Euclidean coefficient norm. This step targets the response after any change in input rank. The subsequent readout and joint updates target the original dense teacher in~\eqref{eq:teacher}.
+
+\subsection{Output rank and contrasts}
+
+Let \(H\) now denote the chosen student responses. In this paragraph, \(H_c,Y_c\) are centered fitting rows. Write \(V_\star=H_c^+Y_c\) and \(M_0=H_cV_\star\). For a learned output rank \(q\), let \(U_q\) contain the leading \(q\) right singular vectors of \(M_0\) as columns. Use
+\begin{equation}
+ V=V_\star U_qU_q^\top,\qquad d=\overline Y-\overline H V .
+ \label{eq:readout}
+\end{equation}
+This is the reduced-rank least-squares solution for fixed \(H\). For any candidate \(F\), orthogonality gives
+\[
+ \|Y_c-H_cF\|_F^2=\|Y_c-M_0\|_F^2+\|M_0-H_cF\|_F^2 .
+\]
+The rank-\(q\) truncation of \(M_0\) attains the minimum of the second term and lies in the column space of \(H_c\). The tested ranks are 4, 6, 8 and 9, with the unrestricted fit stored directly as \(V_\star\).
+
+A separate fixed projection uses \(V=V_\star C\) with the matrix from~\eqref{eq:metrics}. Only nine columns are needed because the tenth is the negative sum of the first nine. The full bias is added after this reconstruction. For fixed \(H\), the difference from the unrestricted prediction equals
+\((H-\mathbf1\overline H)V_\star(C-I_{10})\), which is constant across classes within each row. The two predictions have identical pairwise logit differences in real arithmetic. A later update of the profiles can change this relation.
+
+\subsection{One joint update at a fixed readout}
+
+Stack the centered features of all units into \(Z\) and repeat each row of \(V\) once per feature to form \(G\). Let \(E\) denote the centered teacher prediction minus the current centered student prediction. With \(N=1{,}077\) fitting rows, solve
+\begin{equation}
+ \min_{u\in\mathbb R^{2Dn}}
+ \frac{1}{N}\left\|E-Z\,\operatorname{diag}(u)G\right\|_F^2
+ +\lambda\|u\|_2^2 .
+ \label{eq:joint}
+\end{equation}
+Each feature contributes a rank-one matrix \(Z_{:,j}G_{j,:}\). Taking their pairwise Frobenius inner products gives the unscaled Gram matrix
+\((Z^\top Z)\odot(GG^\top)\), with \(\odot\) denoting entrywise multiplication. The unscaled right-hand side is the vector of row sums of \((Z^\top E)\odot G\). This construction retains interactions between changes to different units without explicitly stacking ten copies of the observations. A positive penalty gives a unique solution. The procedure selects one of \(\lambda\in\{10^{-6},10^{-4},10^{-2},1\}\) or the unchanged student by validation RMSE, then restores the output mean through the bias.
+
+The comparison uses five fits. Their names agree with the archived tables.
+\begin{description}
+ \item[\texttt{frozen4}] Keep the original profiles, output weights and bias after reducing input rank.
+ \item[\texttt{original4}] Keep the original profiles and refit the output map and bias.
+ \item[\texttt{scalar3}] Fit the six coefficients per unit separately, then refit the output map and bias.
+ \item[\texttt{joint3}] Start from \texttt{scalar3} and apply~\eqref{eq:joint} at power three.
+ \item[\texttt{joint4}] Start from \texttt{original4} and apply~\eqref{eq:joint} at power four, using eight features per unit.
+\end{description}
+The last two procedures share the penalty grid and validation rule. Their initial readouts can differ because they are estimated from different features. They perform a single joint correction, with no alternation between the numerator and readout fits. The \texttt{joint4} and \texttt{frozen4} controls use unrestricted outputs. The other three procedures cross four input choices with six output choices. Thus there are \(3\cdot4\cdot6+4+3=79\) settings per network and \(1{,}580\) fits overall.
+
+\section{Reconstruction accuracy and storage}
+
+\subsection{What changes when all units are adjusted together?}
+
+Table~\ref{tab:control} uses the fitted parameters in binary64. The unrestricted readout serves as a common reference. At rank eight refitting the readout alone reduces RMSE from \(0.66533\) to \(0.55900\). Joint adjustment of the original numerators reduces it further to \(0.54635\). Reducing all profiles to power three and adjusting them together gives \(0.54657\). Comparing this last value only with the frozen model would conflate three effects.
+
+\begin{table}[htbp]
+\centering
+\caption{Test RMSE with unrestricted outputs. Each cell pools \(72{,}000\) scalar logits. Dense input preserves the original affine map. Values below \(10^{-10}\) are printed as zero.}
+\label{tab:control}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Fit & Dense & Rank 8 & Rank 16 & Rank 24\\
+\midrule
+\texttt{frozen4}   & --- & 0.66533 & 0.15121 & 0.09206\\
+\texttt{original4} & 0 & 0.55900 & 0.14478 & 0.08951\\
+\texttt{scalar3}   & 0.03540 & 0.56054 & 0.14889 & 0.09637\\
+\texttt{joint3}    & 0.03461 & 0.54657 & 0.14775 & 0.09574\\
+\texttt{joint4}    & 0 & 0.54635 & 0.14396 & 0.08919\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Across the four input choices and twenty models, \texttt{joint3} improves on \texttt{scalar3} in 77 of 80 comparisons. The advantage over an equally tuned higher-degree model is much less frequent. At rank eight, \texttt{joint3} beats \texttt{joint4} in seven models. At ranks sixteen and twenty-four it wins in none. With dense input, allowing all activations to lose one denominator power changes no observed top class, but 389 pairs exceed the \(0.10\) tolerance and the largest observed deviation is \(0.64950\).
+
+\subsection{Counting the representation}
+
+A width-\(n\) teacher contains \(64n+n+8n+10n+10=83n+10\) scalar slots. For a factored student with unrestricted output the count becomes
+\[
+ S(r,D,n)=r(64+n)+n+2Dn+10n+10 .
+\]
+The input factorization by itself saves slots exactly when \(r<64n/(64+n)\). For instance, at \(n=32\) and \(r=24\) the input factors require \(2{,}304\) weights compared with the original \(2{,}048\). Even the 64 slots freed by reducing the activation degree cannot offset this increase. Across the panel, the aggregate teacher count is \(122{,}376\). At any fixed rank, lowering the power saves a further \(2\cdot1{,}472=2{,}944\) slots, or 2.41 percentage points of the teacher total.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{../figures/tradeoff.pdf}
+\caption{Storage and test fidelity for the two joint fits. Each input rank uses the same twenty teachers. The percentage saved uses the ratio of total scalar counts. The top class can remain unchanged despite substantial logit errors.}
+\label{fig:trade}
+\end{figure}
+
+These counts assume equal precision and known dimensions. They exclude headers, runtime buffers, alignment, code and the cost of packing. Figure~\ref{fig:trade} places the two degrees on a common storage scale. At rank sixteen, the power-three panel stores \(69{,}256\) binary32 scalars, or \(277{,}024\) payload bytes, compared with \(489{,}504\) for the teacher panel. The total covers twenty model files.
+
+\subsection{The cost of reducing the output rank}
+
+A fixed output rank \(q\) imposes a lower bound even with arbitrary hidden responses. For one teacher, let \(Y_t\) denote its test output matrix after subtracting its column means on the test set. Centering removes the student bias and leaves a prediction of rank at most \(q\). Orthogonal decomposition into mean and centered errors, followed by singular-value truncation, gives
+\[
+ R_{\text{model}}\ \ge\
+ \left(\frac{\sum_{j>q}\sigma_j(Y_t)^2}{10\cdot360}\right)^{1/2}.
+\]
+For the fixed contrast map, the mean over classes of the student prediction is constant across inputs. The standard deviation of the teacher row means is then a lower bound. These retrospective bounds use the test targets only for evaluation. The pooled bounds combine the twenty squared lower bounds with equal weights and take the square root.
+
+\begin{table}[htbp]
+\centering
+\caption{Output restrictions with dense input and original hidden profiles. The floor bounds raw RMSE. The two saving columns are percentages relative to the dense baseline. Compact storage includes a subset index for learned factorizations.}
+\label{tab:output}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Output & Floor & \(R\) & \(R_{\rm ctr}\) & Flips & Ordinary & Compact\\
+\midrule
+Rank 9 & 0.07943 & 0.08075 & 0.01505 & 0 & \( -0.27\) & 1.05\\
+Rank 8 & 0.68120 & 0.68784 & 0.68154 & 3 & 1.10 & 2.14\\
+Rank 6 & 1.59682 & 1.60872 & 1.60317 & 26 & 3.83 & 4.42\\
+Rank 4 & 3.26111 & 3.29633 & 3.29117 & 852 & 6.56 & 6.82\\
+Contrast 9 & 0.47386 & 0.47444 & \(<2\cdot10^{-14}\) & 0 & 1.20 & 1.20\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The closeness to the rank-eight floor in Table~\ref{tab:output} leaves little scope for improving raw RMSE by further tuning hidden profiles at this output rank. Contrast 9 illustrates how the objective changes the ranking. It preserves the unrestricted fit's logit differences to numerical precision, despite a raw error nearly six times that of the learned rank-nine projection.
+
+The ordinary representation of a learned rank-\(q\) output matrix \(V=LR\) costs \(nq+10q\) slots. For compact storage, choose a set \(J\) of \(q\) columns maximizing \(|\det R_J|\). Store \(V_J\) and \(R_J^{-1}R_{J^c}\), which recover the omitted columns by multiplication. Cramer's rule bounds each decoder entry by one in absolute value, because each numerator replaces one column of a maximal determinant. This layout needs \(nq+q(10-q)\) scalars plus one byte identifying the subset among at most 252 choices. The fixed contrast decoder needs no learned coefficients. Only layouts with unrestricted output were timed.
+
+\section{Execution on one CPU thread}
+
+\subsection{Protocol and numerical replay}
+
+The C++17 kernel evaluates one input at a time with binary32 parameters and arithmetic. It absorbs the dense input factor \(1/2\) into the weights and bias. The numerator coefficients are packed by power before timing. Horner evaluation, explicit denominator powers and a linear readout produce ten logits. The compiled implementations use the same output projection code. GCC 14.2.0 targets the host instruction set and permits fused multiply-add operations and SIMD reductions. No multithreaded linear algebra is invoked in the timed kernel.
+
+The host reported an AMD EPYC 9V74 processor. One process was pinned to one logical CPU. For each of three runs, seeds 432, 433 and 434 determine model order and the order of variants in each of eleven rounds. After warm-up, a timed call traverses the 360 inputs twelve times, writing all ten outputs for each image. Time per image includes amortized call overhead and excludes fitting, loading and packing. This is a warm-cache throughput measurement.
+
+The archive retains \(20\cdot3\cdot2=120\) compressed parameter sets. For each, a binary64 replay of the stored coefficients checks the input shape, parameter count, RMSE and flip count against the fitting records. Among these variants the largest per-model RMS shift from coefficient rounding alone was below \(1.3\cdot10^{-6}\). The largest absolute difference between the compiled kernel and an explicit-power binary64 evaluation of the same stored parameters was below \(1.7\cdot10^{-5}\) across the original and fitted arrays. These are sampled checks of implementation consistency. Neither is a bound on all real inputs.
+
+\subsection{Paired kernel timings}
+
+Let \(t_0\) and \(t_{r,D}\) be the median times per input over 33 trials of the original and compressed kernels for the same teacher. The total speed ratio is \(t_0/t_{r,D}\). At fixed rank the incremental ratio is \(t_{r,4}/t_{r,3}\). Table~\ref{tab:cpu} reports medians across teachers. The median of paired ratios generally differs from the ratio of marginal medians.
+
+\begin{table}[htbp]
+\centering
+\caption{Compiled CPU results compared with the original dense teacher evaluated in binary64. The last column counts pairs exceeding \(0.10\) on any logit. The time column is the median of the twenty per-model medians, in nanoseconds per input. The original time was \(386.5\) ns.}
+\label{tab:cpu}
+\small
+\begin{tabular}{rrrrrrrr}
+\toprule
+\(r\) & \(D\) & Saved (\%) & Time & Speed ratio & RMSE & Flips & Above\\
+\midrule
+8  & 4 & 58.99 & 231.6 & 1.719 & 0.54635 & 6 & 7,200\\
+8  & 3 & 61.40 & 226.8 & 1.770 & 0.54657 & 7 & 7,200\\
+16 & 4 & 41.00 & 278.0 & 1.428 & 0.14396 & 0 & 7,022\\
+16 & 3 & 43.41 & 276.5 & 1.425 & 0.14775 & 0 & 7,090\\
+24 & 4 & 23.01 & 312.7 & 1.266 & 0.08919 & 0 & 5,656\\
+24 & 3 & 25.42 & 309.6 & 1.254 & 0.09574 & 0 & 6,200\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{../figures/cpu.pdf}
+\caption{Paired timings of the compiled kernels. The left panel compares each variant with its original network. The right panel gives \(100(t_{r,4}/t_{r,3}-1)\) at each rank. Each point represents one teacher. The quartiles describe between-model variation.}
+\label{fig:cpu}
+\end{figure}
+
+Every factored variant had a smaller median time than its original network. The comparison between powers at fixed rank was mixed (Figure~\ref{fig:cpu}). Power three was faster in 14, 14 and 12 of 20 networks at ranks 8, 16 and 24. Median incremental speed gains were \(1.94\%\), \(0.66\%\) and \(1.03\%\), respectively. All three interquartile ranges spanned zero. At rank sixteen the incremental gain ranged from \(0.45\%\) to \(3.10\%\) across the three separately aggregated runs. The measurements give weak evidence for a repeatable degree-specific timing benefit.
+
+\subsection{Variation with width}
+
+\begin{table}[htbp]
+\centering
+\caption{Rank-sixteen power-three students by hidden width. Each row summarizes four networks and 1,440 test pairs. The speed ratio is the median across the four teachers. Peak is the largest absolute compiled logit error.}
+\label{tab:width}
+\small
+\begin{tabular}{rrrrrr}
+\toprule
+Width & Saved (\%) & Speed ratio & RMSE & Peak & Above \(0.10\)\\
+\midrule
+32 & 21.61 & 1.349 & 0.16455 & 1.10380 & 1,430\\
+48 & 34.45 & 1.394 & 0.15878 & 0.82876 & 1,425\\
+64 & 40.89 & 1.407 & 0.15006 & 0.77053 & 1,428\\
+96 & 47.33 & 1.571 & 0.13460 & 0.78226 & 1,409\\
+128 & 50.55 & 1.657 & 0.12740 & 0.85948 & 1,398\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At fixed rank the input projection from 64 dimensions incurs the same \(64r\) weights for every width. Its relative cost falls as \(n\) grows. For the rank-sixteen power-three setting the median speed ratio increased from \(1.349\) at width 32 to \(1.657\) at width 128 (Table~\ref{tab:width}). The decline in pooled RMSE with width is a panel observation. Different widths have different teacher outputs and margins. At rank eight, all seven power-three flips occurred among six networks of width at most 64.
+
+\section{Scope and reproducibility}
+
+The unit of comparison is a model paired with its own teacher. The same images occur repeatedly and models share sources. Thus \(7{,}200\) comparisons supply neither \(7{,}200\) independent trials nor a basis for a population confidence interval. Selecting a model after inspecting these results would require a new test set for an independent assessment. A hard logit tolerance would also require a separate verification step on the intended input domain.
+
+The archived \path{data/} directory supplies the original networks and split. The fit records in \path{bench/panel.csv} carry model, width, input rank, output choice, fitting rule and selected penalty. The stored students in \path{bench/models/} contain both input factors, the hidden bias, ascending numerator coefficients, the readout and the final bias. The independent replay in \path{bench/replay.py} checks these against the teachers. The directory \path{cpu/runs/} retains the individual timing observations and compiler settings. The summaries in \path{bench/summary.csv} and \path{cpu/summary.csv} distinguish the fitted and compiled evaluations.
+
+For these classifiers the largest measured gain came from input factorization. The lower power saves a predictable number of coefficients and incurs a modest additional RMSE at ranks sixteen and twenty-four. If the only requirement were agreement on the observed top classes, rank sixteen would meet it at either power. If the requirement were a maximum absolute logit error of \(0.10\), every compressed setting in Table~\ref{tab:cpu} would fail. Larger architectures, other hardware, cold-cache inference, different batch sizes and independent teachers remain untested.

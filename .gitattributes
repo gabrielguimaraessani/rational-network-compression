@@ -1,0 +1,5 @@
+# Keep the archive byte-for-byte intact on checkout, including raw CSV files.
+* -text
+*.npz binary
+*.png binary
+*.pdf binary

@@ -1,0 +1,19 @@
+{
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "affinity": [
+    4
+  ],
+  "compiler": "g++ (Debian 14.2.0-19) 14.2.0",
+  "flags": [
+    "-std=c++17",
+    "-O3",
+    "-march=native",
+    "-ffp-contract=fast",
+    "-fopenmp-simd",
+    "-fPIC",
+    "-shared"
+  ],
+  "rounds": 11,
+  "reps": 12,
+  "seed": 434
+}
