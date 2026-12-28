@@ -5,6 +5,17 @@ title: "Input Rank and Activation Degree in Rational Network Compression — rep
 version: "1.0.0"
 license: CC-BY-4.0
 repository-code: "https://github.com/gabrielguimaraessani/rational-network-compression"
+doi: "10.5281/zenodo.25727470"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25727470"
+    description: "Version DOI for release v1.0.0 on Zenodo"
+  - type: doi
+    value: "10.5281/zenodo.25727469"
+    description: "Concept DOI representing all versions on Zenodo"
+  - type: url
+    value: "https://zenodo.org/records/25727470"
+    description: "Zenodo record for release v1.0.0"
 authors:
   - family-names: "Guimarães"
     given-names: "Gabriel Magalhães Nunes"

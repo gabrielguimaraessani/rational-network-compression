@@ -3,6 +3,10 @@
 **Research series 15 · Experimental report · v1.0.0 · 28 December 2026**  
 Gabriel Magalhães Nunes Guimarães · [ORCID](https://orcid.org/0000-0001-6289-2233)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25727470.svg)](https://doi.org/10.5281/zenodo.25727470)
+
+This version (v1.0.0) is archived on Zenodo. Version DOI: [10.5281/zenodo.25727470](https://doi.org/10.5281/zenodo.25727470). Concept DOI (all versions): [10.5281/zenodo.25727469](https://doi.org/10.5281/zenodo.25727469). Zenodo record: https://zenodo.org/records/25727470
+
 [Read the report](rational-network-compression.pdf) · [LaTeX](paper/main.tex) · [Reproduce the study](REPRODUCIBILITY.md) · [Repository guide](GITHUB.md)
 
 ## What accounts for the speedup?
